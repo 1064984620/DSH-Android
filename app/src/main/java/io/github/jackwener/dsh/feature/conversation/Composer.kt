@@ -3,6 +3,8 @@ package io.github.jackwener.dsh.feature.conversation
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
@@ -305,11 +307,31 @@ fun Composer(
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch { addFile(context, state, uri) }
     }
+    // 拍照 (#96): the camera app writes into our cache through FileProvider; the path is saved in case it outlives us.
+    var photoPath by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { _ ->
+        // Not the result code: some camera apps report it wrongly; a written file is the photo.
+        val f = photoPath?.let(::File)
+        photoPath = null
+        if (f != null) scope.launch { if (f.length() > 0) addImages(context, state, listOf(Uri.fromFile(f))); f.delete() }
+    }
 
     // The "+" menu and the "/" commands are the same list.
     val commands = buildList {
         add(ComposerCommand("image", stringResource(R.string.menu_image), R.drawable.dsw_fullscreen_outline, add = true) {
             pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        })
+        add(ComposerCommand("camera", stringResource(R.string.menu_camera), R.drawable.dsw_camera_outline, add = true) {
+            if (state.images.size + state.pending >= MAX_IMAGES) {
+                android.widget.Toast.makeText(context, context.getString(R.string.images_limit, MAX_IMAGES), android.widget.Toast.LENGTH_SHORT).show()
+                return@ComposerCommand
+            }
+            val f = newPhotoFile(context)
+            photoPath = f.path
+            runCatching { takePhoto.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", f)) }.onFailure {
+                photoPath = null
+                android.widget.Toast.makeText(context, R.string.camera_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+            }
         })
         if (remoteLabel == null) add(ComposerCommand("file", stringResource(R.string.menu_file), R.drawable.dsw_paperclip_outline, add = true) { pickFile.launch(arrayOf("*/*")) })
         if (showChips) {
@@ -691,8 +713,31 @@ private suspend fun loadImage(context: Context, uri: Uri): ImageAttachment? = wi
         var sample = 1
         while (maxOf(opts.outWidth, opts.outHeight) / sample > 1600) sample *= 2
         val bmp = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return@runCatching null
-        encodeImage(bmp)
+        val orientation = context.contentResolver.openInputStream(uri)?.use { runCatching { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }.getOrNull() }
+        encodeImage(upright(bmp, orientation ?: ExifInterface.ORIENTATION_NORMAL))
     }.getOrNull()
+}
+
+/** Camera photos are stored sensor-side up with an EXIF orientation BitmapFactory ignores; the model gets them upright. */
+internal fun upright(bmp: Bitmap, orientation: Int): Bitmap {
+    val m = Matrix()
+    when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> m.setRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> m.setRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> m.setRotate(270f)
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.setScale(-1f, 1f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.setScale(1f, -1f)
+        ExifInterface.ORIENTATION_TRANSPOSE -> { m.setRotate(90f); m.postScale(-1f, 1f) }
+        ExifInterface.ORIENTATION_TRANSVERSE -> { m.setRotate(270f); m.postScale(-1f, 1f) }
+        else -> return bmp
+    }
+    return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+}
+
+/** A new file in the cache for the camera app to write (#96); photos of earlier shots are dropped. */
+private fun newPhotoFile(context: Context): File {
+    val dir = File(context.cacheDir, "camera").apply { deleteRecursively(); mkdirs() }
+    return File(dir, "photo_${System.currentTimeMillis()}.jpg")
 }
 
 private fun encodeImage(bmp: Bitmap): ImageAttachment {
