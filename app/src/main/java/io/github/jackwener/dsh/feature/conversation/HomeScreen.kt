@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import io.github.jackwener.dsh.core.designsystem.LocalReducedMotion
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -232,15 +233,32 @@ fun ComposerSlot(vm: ConversationController, composer: ComposerState, settings: 
     val modelChangePending by vm.modelChangePending.collectAsStateWithLifecycle()
     val model by vm.model.collectAsStateWithLifecycle()
     val remote by vm.remote.collectAsStateWithLifecycle()
-    // 工作目录 (#76): a folder of the agent's workspace, picked in the system folder picker (the DSH root).
+    // 工作目录 (#76, #92): a folder in DSH, or on shared storage (internal storage, SD card) with all-files access,
+    // picked in the system folder picker.
     val workingDirectory by vm.workingDirectory.collectAsStateWithLifecycle()
     val home = remember { io.github.jackwener.dsh.core.platform.Workspace.home(context) }
+    val toast = { res: Int -> android.widget.Toast.makeText(context, res, android.widget.Toast.LENGTH_LONG).show() }
+    val applyFolder = { dir: java.io.File ->
+        // Unreadable even with access: e.g. another app's Android/data.
+        if (!dir.isDirectory || !dir.canRead()) toast(R.string.workdir_unreadable)
+        else vm.setWorkingDirectory(dir.path) { ok -> if (!ok) toast(R.string.workdir_failed) }
+    }
+    // A shared-storage folder waiting for all-files access (kept across the trip to the settings page).
+    var awaitingAccess by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val requestAccess = rememberAllFilesAccessRequest { granted ->
+        val path = awaitingAccess
+        if (granted && path != null) { awaitingAccess = null; applyFolder(java.io.File(path)) }
+    }
     val pickFolder = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val dir = io.github.jackwener.dsh.core.platform.Workspace.fileOfUri(context, uri)?.takeIf { it.isDirectory }
-        if (dir == null) android.widget.Toast.makeText(context, R.string.workdir_outside, android.widget.Toast.LENGTH_LONG).show()
-        else vm.setWorkingDirectory(dir.path) { ok -> if (!ok) android.widget.Toast.makeText(context, R.string.workdir_failed, android.widget.Toast.LENGTH_LONG).show() }
+        when (val picked = io.github.jackwener.dsh.core.platform.Workspace.pickedDir(context, uri)) {
+            null -> toast(R.string.workdir_outside)
+            is io.github.jackwener.dsh.core.platform.Workspace.PickedDir.Shared ->
+                if (io.github.jackwener.dsh.core.capability.tools.hasAllFilesAccess(context)) applyFolder(picked.dir) else awaitingAccess = picked.dir.path
+            else -> applyFolder(picked.dir)
+        }
     }
+    awaitingAccess?.let { WorkdirAccessDialog(it, onGrant = requestAccess, onDismiss = { awaitingAccess = null }) }
     val send = {
         val text = prepare(composer.outgoingText(context))
         val images = composer.images.map { it.mime to it.base64 }
@@ -289,10 +307,8 @@ fun ComposerSlot(vm: ConversationController, composer: ComposerState, settings: 
                 onAutomation = onAutomation,
                 // The folder picker browses this phone; a remote conversation starts in its host's directory (#51).
                 onWorkingDirectory = if (remote != null) null else ({
-                    val ws = io.github.jackwener.dsh.core.platform.Workspace
-                    val start = ws.docIdOf(home, java.io.File(workingDirectory ?: home.path))?.let { android.provider.DocumentsContract.buildDocumentUri(ws.authority(context), it) }
-                    runCatching { pickFolder.launch(start ?: ws.rootDocumentUri(context)) }
-                        .onFailure { android.widget.Toast.makeText(context, R.string.workspace_no_files_app, android.widget.Toast.LENGTH_LONG).show() }
+                    runCatching { pickFolder.launch(io.github.jackwener.dsh.core.platform.Workspace.pickerStart(context, workingDirectory)) }
+                        .onFailure { toast(R.string.workspace_no_files_app) }
                 }),
                 workingDirectory = workingDirectory?.takeIf { remote == null }?.let { io.github.jackwener.dsh.core.platform.Workspace.displayPath(home.path, it) },
             ),
