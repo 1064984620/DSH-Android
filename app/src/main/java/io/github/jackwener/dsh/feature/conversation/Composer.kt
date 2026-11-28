@@ -30,6 +30,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,7 +118,15 @@ data class EditTarget(val messageId: String, val attachments: List<kotlinx.seria
 
 @Stable
 class ComposerState {
-    var text by mutableStateOf("")
+    /**
+     * The draft with its caret and selection, owned by the editor (#90). The legacy String/TextFieldValue
+     * BasicTextField turns hardware-keyboard arrows into focus moves (its D-pad handling); this one edits.
+     */
+    val editor = TextFieldState()
+    /** The draft's text; setting it (a pick, voice, a queued message) puts the caret at the end. */
+    var text: String
+        get() = editor.text.toString()
+        set(v) { if (!editor.text.contentEquals(v)) editor.setTextAndPlaceCursorAtEnd(v) }
     val images = mutableStateListOf<ImageAttachment>()
     val files = mutableStateListOf<FileAttachment>()
     /** Picked attachments still decoding / copying; Send waits for them. */
@@ -357,18 +368,16 @@ fun Composer(
             stringResource(if (model.isDeepSeek) R.string.images_text_only_deepseek else R.string.images_text_only, modelLabel(model.model)),
             Modifier.padding(horizontal = 14.dp, vertical = 4.dp), style = DshType.xxs12, color = c.amber)
         BasicTextField(
-            state.text,
-            { v ->
-                if (voice?.active == true) voice.onUserEdit()
-                state.text = v
-            },
+            state.editor,
             Modifier.fillMaxWidth().heightIn(min = if (hero) 52.dp else 36.dp, max = 216.dp).padding(start = 14.dp, end = 8.dp, top = 4.dp).focusRequester(focus),
             textStyle = DshType.base16.copy(color = c.labelPrimary),
             cursorBrush = SolidColor(c.business),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            decorationBox = { inner ->
+            // Typing while voice writes into the draft takes over from it (programmatic edits don't pass here).
+            inputTransformation = voice?.let { v -> InputTransformation { if (v.active && !asCharSequence().contentEquals(originalText)) v.onUserEdit() } },
+            decorator = { inner ->
                 Box {
-                    if (state.text.isEmpty()) Text(placeholder, style = DshType.base16, color = c.labelCaption, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (state.editor.text.isEmpty()) Text(placeholder, style = DshType.base16, color = c.labelCaption, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
             },
