@@ -34,6 +34,7 @@ import io.github.jackwener.dsh.core.designsystem.LocalReducedMotion
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -217,7 +218,8 @@ private fun BottomDock(vm: HomeViewModel, composer: ComposerState, settings: Set
     Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (live.running) TodoDock(conv.todos, writtenThisTurn = conv.turns.lastOrNull()?.let { it.status == io.github.jackwener.dsh.core.session.TurnStatus.Running && it.todos != null } == true)
         QueueDock(live.queue, onEdit = { q -> vm.removeQueued(q.id); composer.text = q.text }, onDelete = { vm.removeQueued(it.id) }, onSendNow = { vm.sendQueuedNow(it.id) })
-        Box(Modifier.padding(horizontal = 8.dp)) { ComposerSlot(vm, composer, settings, live, conv, hero = false, onAutomation = onAutomation, onManageModes = { onSettings("Modes") }) }
+        Box(Modifier.padding(horizontal = 8.dp)) { ComposerSlot(vm, composer, settings, live, conv, hero = false, onAutomation = onAutomation, onManageModes = { onSettings("Modes") },
+            onPrices = { onSettings("Model") }) }
     }
 }
 
@@ -227,7 +229,9 @@ fun ComposerSlot(vm: ConversationController, composer: ComposerState, settings: 
                  onAutomation: (() -> Unit)? = null, showChips: Boolean = true, canSendEmpty: Boolean = false,
                  prepare: (String) -> String = { it }, onManageModes: (() -> Unit)? = null,
                  /** Bumped by a voice summon (assistant gesture, ball long-press): start listening. */
-                 listenRequest: Int = 0) {
+                 listenRequest: Int = 0,
+                 /** 用量 → 设置价格 (#91): opens 设置 → 模型服务; null = not offered. */
+                 onPrices: (() -> Unit)? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val modelChangePending by vm.modelChangePending.collectAsStateWithLifecycle()
     val model by vm.model.collectAsStateWithLifecycle()
@@ -254,6 +258,10 @@ fun ComposerSlot(vm: ConversationController, composer: ComposerState, settings: 
         // Attachments still loading: leave the spoken text in the draft for a manual send.
         if (composer.pending == 0 && !composer.isEmpty) send()
     }
+    // 用量 (#91): the conversation's tokens and estimated cost, in the "+" menu and its sheet.
+    val usage by vm.usage.collectAsStateWithLifecycle()
+    var usageOpen by remember { mutableStateOf(false) }
+    if (usageOpen) UsageSheet(usage, settings, remote = remote != null, onPrices = onPrices, onDismiss = { usageOpen = false })
     val cardShown = live.takeover != null || live.permission != null || live.approval != null || live.question != null
     // A summon can land just before the panel switches to its recent session (a new composer, so a new
     // VoiceInput): a request taken in the last moment is replayed on the new one.
@@ -286,6 +294,8 @@ fun ComposerSlot(vm: ConversationController, composer: ComposerState, settings: 
             actions = ComposerActions(
                 onNewSession = if (conv.isEmpty) null else ({ vm.newSession() }),
                 onTrajectory = if (conv.isEmpty) null else ({ vm.view.value = SessionView.Trajectory }),
+                onUsage = if (usage.usage.isEmpty) null else ({ usageOpen = true }),
+                usageSummary = if (usage.usage.isEmpty) null else usageSummary(usage),
                 onAutomation = onAutomation,
                 // The folder picker browses this phone; a remote conversation starts in its host's directory (#51).
                 onWorkingDirectory = if (remote != null) null else ({
