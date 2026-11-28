@@ -128,13 +128,13 @@ App 还能驱动电脑或服务器上安装的 dsh（≥ 0.2.2）：用 SSH（Ap
 
 | 触发器 | 实现 |
 |---|---|
-| 定时（每天/每周的某个时刻、每隔 N 分钟（至少 15 分钟）、单次） | AlarmManager `setExactAndAllowWhileIdle`；没有精确闹钟权限时退回 `setAndAllowWhileIdle` |
+| 定时（每天/每周的某个时刻、每隔 N 分钟（至少 1 分钟；少于 15 分钟时深度休眠下系统可能合并推迟）、单次） | AlarmManager `setExactAndAllowWhileIdle`；没有精确闹钟权限时退回 `setAndAllowWhileIdle` |
 | Wi‑Fi（可按 SSID）、蓝牙（可按设备名）、充电、低电量、耳机、亮屏/灭屏/解锁 | `RuleMonitorService`：只在有这类规则时运行的轻量前台服务，不加载引擎 |
 | 收到通知（可按包名和关键词） | `DshNotificationListener` |
 | 某个 App 被打开 | 无障碍服务的窗口变化事件 |
 | 进入或离开某个区域 | 有 Play 服务时用 `GeofencingClient`（属于后台启动前台服务的豁免）；没有时用 `LocationManager.addProximityAlert` |
 
-条件：时间段、星期几、电量范围、是否在充电。同一条规则 60 秒内只触发一次，24 小时内最多 50 次。开机、App 更新、精确闹钟权限变化时由 `BootReceiver` 重新注册。
+条件：时间段、星期几、电量范围、是否在充电。每条规则自带 `cooldownSeconds`（默认 60，运行开始后这段时间内的事件忽略，防止一条消息的多次通知重复触发；定时规则不用）和 `dailyLimit`（默认 50，24 小时内最多运行次数，0 = 不限），在规则详情页可改（#93）。同一条规则的运行不重叠（`RuleGate`）：运行中（agent 动作直到会话空闲）到达的事件去重后合并成一次后续运行。开机、App 更新、精确闹钟权限变化时由 `BootReceiver` 重新注册。
 
 动作有两种：`steps` 直接调用 `CapabilityHub`，不启动引擎、不调用模型；`agent` 新建一个 `auto_<ruleId>_<uuid>` 会话。无人值守会话不会弹审批：白名单内的工具自动允许，其他的拒绝；`ask_user_question` 由 `plugin-guard` 直接回答“没人在场”。Android 12+ 不允许从后台启动前台服务时，降级为一条“点此执行”的高优先级通知（`DeferredRunActivity`）。
 
