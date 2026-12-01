@@ -172,6 +172,15 @@ an offset past its log (`LogSeqs`), never treating a seq as a cross-generation i
   `efforts: []` = no reasoning control. Works before `initialize`. The app sends it after every engine start for all
   enabled third-party models and stores the answer; the composer's 推理强度 section lists exactly these levels plus
   默认 (none when `efforts` is empty or the engine has not answered yet).
+- `android/models/list` → `{ providers: [{ id, name?, models: [{ id, name?, description?, inputModalities? }] }] }` (plugin-guard,
+  `engine-models.js`; #97): every provider route registered in dsh's `llm` service, in registration order, with what
+  its adapter lists now (`llm.listModels`, asked in parallel, 20 s per route; a route that cannot list answers
+  `models: []`). Includes the DeepSeek routes and the app's own providers; the app shows only the others (routes a
+  plugin registered with `registerAdapter` / `registerModelDiscovery`) as read-only sections after its own providers.
+  Asked after every engine start (not awaited) and whenever the model menu opens; the last answer is stored
+  (`Settings.engineCatalog`). For a route with no app provider entry the directory decides availability: listed =
+  available, route listed without the model = gone (the conversation falls back), no answer / `models: []` = unknown,
+  kept. Such a model is routed by `android/session/model` with no effort; it gets images unless its `inputModalities` omit `image`.
 - `session/prompt`, `session/resume`, `shutdown`. There is no per-session cancel: stopping a run stops the engine.
   `session/prompt` creates a session the process does not have open; one stored by an earlier engine process must be
   `session/resume`d first (the app does that once per generation for a conversation with logged engine events),
