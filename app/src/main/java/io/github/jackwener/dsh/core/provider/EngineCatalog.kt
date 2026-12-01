@@ -7,11 +7,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * The engine's model directory (`android/models/list`, ENGINE-CONTRACT §A2): every provider route dsh's
+ * The engine's model directory (`android/models/list`, ENGINE-CONTRACT §2): every provider route dsh's
  * `llm` service has registered — the app's own third-party providers, DeepSeek, and any plugin's adapter
  * (`ctx.llm.registerAdapter`, `registerModelDiscovery`) — with the models each lists right now:
  *
- *   { providers: [ { id, name?, models: [ { id, name?, description? } ] } ] }
+ *   { providers: [ { id, name?, models: [ { id, name?, description?, inputModalities? } ] } ] }
  *
  * A plugin's catalog changes from day to day, so the app keeps no list of its models: it asks the engine at
  * every start and whenever the composer's model menu opens ([io.github.jackwener.dsh.core.engine.EngineManager]),
@@ -37,9 +37,17 @@ data class EngineCatalog(
 
     /** One model of one route: the id the route sends, and the names the engine reports for it. */
     @Serializable
-    data class EngineModel(val id: String, val name: String? = null, val description: String? = null) {
+    data class EngineModel(
+        val id: String,
+        val name: String? = null,
+        val description: String? = null,
+        /** What the adapter says the model takes (`text`, `image`); null = it does not say. */
+        val inputModalities: List<String>? = null,
+    ) {
         /** What the picker's row says. */
         val label: String get() = name?.takeIf { it.isNotBlank() } ?: id
+        /** Images reach the model: as the adapter declares, else assumed (a false "text only" warning is worse). */
+        val acceptsImages: Boolean get() = inputModalities?.contains("image") ?: true
     }
 
     /** Nothing known: the engine has not answered yet (or has no such method). */
@@ -84,7 +92,8 @@ data class EngineCatalog(
                 val models = (o["models"] as? JsonArray).orEmpty().mapNotNull { m ->
                     val mo = m as? JsonObject ?: return@mapNotNull null
                     val model = text(mo["id"]) ?: return@mapNotNull null
-                    EngineModel(model, text(mo["name"]), text(mo["description"]))
+                    val modalities = (mo["inputModalities"] as? JsonArray)?.mapNotNull { text(it) }
+                    EngineModel(model, text(mo["name"]), text(mo["description"]), modalities)
                 }.distinctBy { it.id }
                 EngineProvider(id, text(o["name"]), models)
             }.distinctBy { it.id })

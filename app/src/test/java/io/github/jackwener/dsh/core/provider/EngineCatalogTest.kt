@@ -119,4 +119,20 @@ class EngineCatalogTest {
         val own = resolveChoice("kimi", "kimi-k3", listOf(kimi), catalog)
         assertEquals(kimi, own.provider); assertNull(own.engine); assertEquals("kimi", own.routeProvider)
     }
+
+    @Test fun imagesFollowTheAdaptersDeclaredModalities() {
+        val catalog = EngineCatalog.parse(Json.parseToJsonElement("""
+            {"providers":[{"id":"opencode","models":[
+              {"id":"sees","inputModalities":["text","image"]},
+              {"id":"text-only","inputModalities":["text"]},
+              {"id":"silent"}
+            ]}]}
+        """.trimIndent())) ?: error("not parsed")
+        val p = catalog.provider("opencode") ?: error("missing")
+        assertTrue(ModelChoice(null, "sees", p).acceptsImages)
+        assertFalse(ModelChoice(null, "text-only", p).acceptsImages)
+        // Undeclared: assumed to see images rather than warn falsely.
+        assertTrue(ModelChoice(null, "silent", p).acceptsImages)
+        assertEquals(listOf("text"), p.model("text-only")?.inputModalities)
+    }
 }

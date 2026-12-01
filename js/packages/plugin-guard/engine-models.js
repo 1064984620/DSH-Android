@@ -7,7 +7,7 @@
 // instead of keeping a hand-written model list: that list is always stale.
 //
 // `android/models/list` returns every registered provider with the models it lists now:
-//   { providers: [ { id, name?, models: [ { id, name?, description? } ] } ] }
+//   { providers: [ { id, name?, models: [ { id, name?, description?, inputModalities? } ] } ] }
 // A provider whose adapter cannot list (no discovery, a network failure) comes back with an
 // empty `models` array, so its route is still visible to the app. Providers the app already
 // renders from its own settings are included too; filtering them is the app's business.
@@ -30,10 +30,15 @@ function modelEntry(model) {
   if (id === undefined) return undefined
   const name = text(model.name)
   const description = text(model.description)
+  // dsh-llm reports what the model takes (`['text', 'image']`); absent = the adapter does not say.
+  const inputModalities = Array.isArray(model.inputModalities)
+    ? model.inputModalities.filter(m => typeof m === 'string')
+    : undefined
   return {
     id,
     ...name === undefined ? {} : { name },
     ...description === undefined ? {} : { description },
+    ...inputModalities === undefined ? {} : { inputModalities },
   }
 }
 

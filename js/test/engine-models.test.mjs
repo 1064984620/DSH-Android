@@ -168,3 +168,20 @@ test('a provider that never lists its models is cut off at the deadline', async 
     globalThis.clearTimeout = realClearTimeout
   }
 })
+
+test('input modalities pass through when the adapter declares them', async () => {
+  const h = harness({
+    providers: [{ id: 'opencode' }],
+    models: { opencode: [
+      { id: 'sees', inputModalities: ['text', 'image'] },
+      { id: 'text-only', inputModalities: ['text', 7] },
+      { id: 'silent' },
+    ] },
+  })
+  const { providers } = await listEngineModels(h.ctx, h.warn)
+  assert.deepEqual(providers[0].models, [
+    { id: 'sees', inputModalities: ['text', 'image'] },
+    { id: 'text-only', inputModalities: ['text'] },
+    { id: 'silent' },
+  ])
+})

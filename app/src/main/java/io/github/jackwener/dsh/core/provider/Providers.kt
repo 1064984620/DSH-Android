@@ -354,12 +354,12 @@ data class ModelChoice(val provider: ProviderConfig?, val model: String, val eng
     val contextSource get() = limits?.contextSource
     /**
      * Images reach the model (else the engine sends a text placeholder): DeepSeek per model (V4.1-Flash sees,
-     * V4-Pro does not); a model only the engine lists is assumed to see them — the directory carries no
-     * capabilities, and a false "text only" warning is worse than a missing one.
+     * V4-Pro does not); a model only the engine lists as its adapter declares (`inputModalities`), else assumed
+     * to see them — a false "text only" warning is worse than a missing one.
      */
     val acceptsImages: Boolean get() = when {
         provider != null -> provider.acceptsImages(model)
-        engine != null -> true
+        engine != null -> engine.model(model)?.acceptsImages ?: true
         else -> ModelVision.engineDefault(model)
     }
     companion object { const val DEEPSEEK_CONTEXT = 1_000_000L }

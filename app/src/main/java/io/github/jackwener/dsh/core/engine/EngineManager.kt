@@ -316,7 +316,7 @@ class EngineManager @Inject constructor(
     }
 
     /**
-     * Ask the engine for its model directory (`android/models/list`, plugin-guard; ENGINE-CONTRACT §A2) and keep
+     * Ask the engine for its model directory (`android/models/list`, plugin-guard; ENGINE-CONTRACT §2) and keep
      * it: the composer lists the models plugins provide (no app-side provider entry, no hand-written ids), and a
      * conversation saved on one stays available. Unanswered (a timeout, an engine without the method) keeps the
      * stored directory.
