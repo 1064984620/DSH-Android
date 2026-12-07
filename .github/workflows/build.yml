@@ -19,6 +19,22 @@ jobs:
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" "platform-tools" > /dev/null 2>&1 || echo "sdkmanager 37.2 not found - letting AGP auto-download"
       - name: Native prebuilts
         run: bash native/prebuilt.sh fetch
+        env:
+          # 95 卡根因：prebuilt.sh 默认落盘 repo/../toolchains（仓库外），gradle 读 $PWD/toolchains（仓库内）。
+          # 显式指定 JNI_DIR，两处对齐；GH_TOKEN 保证 gh release download 有权限（缺库即红）。
+          JNI_DIR: ${{ github.workspace }}/toolchains/out/jniLibs
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Gate native libs present
+        run: |
+          set -e
+          test -f toolchains/out/jniLibs/arm64-v8a/libnode.so
+          test -f toolchains/out/jniLibs/arm64-v8a/libdshengine.so
+          test -f toolchains/out/jniLibs/arm64-v8a/libdshnode.so
+          test -f toolchains/out/jniLibs/arm64-v8a/libc++_shared.so
+          test -f toolchains/out/jniLibs/arm64-v8a/libdsh_pty.so
+          test -f toolchains/out/jniLibs/arm64-v8a/libdsh_flock.so
+          test -f toolchains/out/jniLibs/arm64-v8a/librg.so
+          echo "native libs present: $(ls toolchains/out/jniLibs/arm64-v8a | tr '\n' ' ')"
       - name: Validate cordis.patch.yml (YAML)
         run: |
           python3 - <<'PY'
@@ -35,6 +51,19 @@ jobs:
           ./gradlew :app:assembleDebug --no-daemon \
             -Pdsh.nativeOut="$PWD/toolchains/out/jniLibs" \
             -Pdsh.engineOut="$PWD/toolchains/out/engine"
+      - name: Gate APK contains native libs
+        run: |
+          set -e
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          test -n "$APK"
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libnode.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libdshengine.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libdshnode.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libc++_shared.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libdsh_pty.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libdsh_flock.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/librg.so'
+          echo "APK native libs OK: $APK"
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-android-debug-apk
