@@ -21,7 +21,13 @@ jobs:
         run: bash native/prebuilt.sh fetch
       - name: Validate cordis.patch.yml (YAML)
         run: |
-          python3 -c "import yaml; yaml.safe_load(open('js/packages/bundle-android/cordis.patch.yml')); print('cordis.patch.yml YAML OK')"
+          python3 - <<'PY'
+          import yaml
+          L = yaml.SafeLoader
+          L.add_multi_constructor('', lambda loader, suffix, node: loader.construct_scalar(node) if isinstance(node, yaml.ScalarNode) else None)
+          yaml.load(open('js/packages/bundle-android/cordis.patch.yml'), Loader=L)
+          print('cordis.patch.yml YAML OK (custom tags tolerated)')
+          PY
       - name: Engine (npm ci + patches + zip)
         run: bash js/build-engine.sh
       - name: Gradle assembleDebug
