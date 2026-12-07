@@ -219,3 +219,4 @@
         appPackage: !!js "process.env.DSH_ANDROID_PACKAGE || ''"
 - id: android-waican
       name: '@dsh-android/plugin-waican'
+log "done: $OUT_DIR/engine.zip"
