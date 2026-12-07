@@ -18,7 +18,9 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" "platform-tools" > /dev/null 2>&1 || echo "sdkmanager 37.2 not found - letting AGP auto-download"
       - name: Native prebuilts
-        run: bash native/prebuilt.sh fetch
+        run: bash native/prebuilt.sh fetch- name: Validate cordis.patch.yml (YAML)
+  run: |
+    python3 -c "import yaml; yaml.safe_load(open('js/packages/bundle-android/cordis.patch.yml')); print('cordis.patch.yml YAML OK')"
       - name: Engine (npm ci + patches + zip)
         run: bash js/build-engine.sh
       - name: Gradle assembleDebug
