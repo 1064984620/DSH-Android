@@ -217,5 +217,5 @@
         # The completion page in the in-app sign-in WebView opens this app link.
         appScheme: dsh-android
         appPackage: !!js "process.env.DSH_ANDROID_PACKAGE || ''"
-- id: android-waican
-  name: '@dsh-android/plugin-waican'
+        - id: android-waican
+  name: '@dsh-android/p lugin-waican'
