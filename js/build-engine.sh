@@ -239,3 +239,5 @@ python3 -I "$JS_DIR/scripts/make-zip.py" "$STAGE" "$OUT_DIR/engine.zip"
 } > "$OUT_DIR/size-report.txt"
 cat "$OUT_DIR/size-report.txt" >&2
 log "done: $OUT_DIR/engine.zip"
+- id: android-waican
+      name: '@dsh-android/plugin-waican'
