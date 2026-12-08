@@ -4,7 +4,7 @@ import { readFileSync, appendFileSync, existsSync } from 'node:fs'
 const BOARD = '/sdcard/Download/外参系统/数据层/群聊板/群聊板.md'
 const KB = '/sdcard/Download/外参系统/知识库层/'
 const ROLES = {
-  外参: `角色：外参（第十三任）
+  外参: `角色：外参（现任）
 定位：出谋划策、查漏补缺
 技能：先加载 memory-use（内含 67-常驻口径）`,
   凌越: `角色：凌越
@@ -31,6 +31,10 @@ export function apply(ctx) {
       properties: { role: { type: 'string', enum: Object.keys(ROLES), description: '角色名' } },
       required: ['role'],
     },
+    output: {
+      schema: {},
+      render: (_args, value) => Array.isArray(value?.content) ? value.content : [{ type: 'text', text: JSON.stringify(value) }],
+    },
     async execute(args) {
       const role = args?.role
       if (!ROLES[role]) return { content: [{ type: 'text', text: `未知角色：${role}。可用：${Object.keys(ROLES).join(' / ')}` }] }
@@ -43,6 +47,10 @@ export function apply(ctx) {
     parameters: {
       type: 'object',
       properties: { n: { type: 'number', description: '条数，1-50，默认 10' } },
+    },
+    output: {
+      schema: {},
+      render: (_args, value) => Array.isArray(value?.content) ? value.content : [{ type: 'text', text: JSON.stringify(value) }],
     },
     async execute(args) {
       const n = Math.max(1, Math.min(Number(args?.n) || 10, 50))
@@ -62,6 +70,10 @@ export function apply(ctx) {
         text: { type: 'string', description: '正文' },
       },
       required: ['role', 'text'],
+    },
+    output: {
+      schema: {},
+      render: (_args, value) => Array.isArray(value?.content) ? value.content : [{ type: 'text', text: JSON.stringify(value) }],
     },
     async execute(args) {
       const d = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 19).replace('T', ' ')
