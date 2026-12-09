@@ -2,16 +2,16 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
 <title>会议栏 · 外参系统</title>
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; --safe-top: 0px; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: #101014; color: #e8e8ec; font: 15px/1.6 system-ui, sans-serif; }
   #app { display: flex; flex-direction: column; height: 100%; }
-  header { padding: 10px 14px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #26262e;
-           display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  header { padding: calc(10px + var(--safe-top)) 14px 10px; font-size: 16px; font-weight: 600; border-bottom: 1px solid #26262e; display: flex; align-items: center; gap: 8px; }
+  header .back { background: none; border: 0; color: #8ab4ff; font-size: 20px; padding: 0 4px; }
   header .sub { font-size: 12px; color: #8a8a96; font-weight: 400; flex: 1; }
   #refresh { background: none; border: 0; color: #8ab4ff; font-size: 13px; padding: 4px 6px; }
   #list { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
@@ -26,49 +26,74 @@
   .badge-用户 { background: #1e2a4a; color: #8ab4ff; }
   .badge-其他 { background: #33333d; color: #c4c4d0; }
   .msg .text { white-space: pre-wrap; word-break: break-word; background: #17171c; border-radius: 10px; padding: 8px 12px; }
-  #input { display: flex; gap: 8px; padding: 8px 12px 14px; border-top: 1px solid #26262e; background: #141419; flex-direction: column; }
+  #input { display: flex; gap: 8px; padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #26262e; background: #141419; flex-direction: column; }
   #hint { font-size: 11px; color: #6a6a76; padding-bottom: 4px; }
-  #row { display: flex; gap: 8px; }
-  #box { flex: 1; background: #1d1d24; border: 1px solid #33333e; border-radius: 10px;
-         color: #e8e8ec; padding: 10px 12px; font: 15px/1.5 system-ui; resize: none; height: 44px; }
-  #send { background: #2b4b8a; color: #fff; border: 0; border-radius: 10px; padding: 0 18px; font-size: 15px; }
+  #hint.err { color: #e86a6a; }
+  #hint.ok { color: #6ae8a8; }
+  #row { display: flex; gap: 8px; align-items: flex-end; }
+  #box { flex: 1; background: #1d1d24; border: 1px solid #33333e; border-radius: 10px; color: #e8e8ec; padding: 10px 12px; font: 15px/1.5 system-ui; resize: none; height: 44px; max-height: 132px; overflow-y: auto; }
+  #send { background: #2b4b8a; color: #fff; border: 0; border-radius: 10px; padding: 0 18px; height: 44px; font-size: 15px; }
+  #send:active { background: #1f3a6d; }
+  #count { font-size: 11px; color: #6a6a76; }
 </style>
 </head>
 <body>
 <div id="app">
-  <header><span>会议栏 · 外参系统</span><span class="sub">群聊板 · 30s 轮询</span><button id="refresh">刷新</button></header>
+  <header>
+    <button class="back" id="back" title="返回">←</button>
+    <span>会议栏 · 外参系统</span>
+    <span class="sub" id="sub">群聊板 · 10s 轮询</span>
+    <button id="refresh">刷新</button>
+  </header>
   <div id="list"><div class="hint" id="loadhint">加载中…</div></div>
   <div id="input">
-    <div id="hint">敏感内容不落板</div>
+    <div id="hint">回车换行，点「发送」上板（外接键盘 Ctrl+Enter 也可发送）· 敏感内容不落板</div>
     <div id="row">
-      <textarea id="box" placeholder="说点什么…（回车发送，Shift+回车换行）"></textarea>
+      <textarea id="box" placeholder="说点什么…（回车换行，发送按钮上板）"></textarea>
       <button id="send">发送</button>
     </div>
+    <div id="count">0/2000</div>
   </div>
 </div>
 <script>
   var list = document.getElementById('list')
   var box = document.getElementById('box')
+  var sub = document.getElementById('sub')
+  var hint = document.getElementById('hint')
+  var sendBtn = document.getElementById('send')
   var last = ''
+  var MAX = 2000
+
+  // 原生桥注入（N3/N4）：
+  window.__setInsets = function (top) {
+    document.documentElement.style.setProperty('--safe-top', Math.max(0, Number(top) || 0) + 'px')
+  }
+  window.__boardChanged = function () { render() }
+
   function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
   function badgeCls(r) {
     if (r === '外参' || r === '凌越' || r === '青萍' || r === '常白' || r === '混沌' || r === '用户') return 'badge-' + r
     return 'badge-其他'
   }
+  function ts() { var d = new Date(); function p(n){return (n<10?'0':'')+n}; return d.getHours()+':'+p(d.getMinutes())+':'+p(d.getSeconds()) }
   function render() {
-    var raw = ''
-    try { raw = (window.dsh && dsh.boardRead) ? dsh.boardRead(50) : '' } catch (e) { raw = '' }
+    var raw = '', ok = false
+    try { raw = (window.dsh && dsh.boardRead) ? dsh.boardRead(50) : ''; ok = true } catch (e) { raw = '' }
+    if (!ok) { sub.textContent = '板桥未连接'; return }
+    sub.textContent = '同步 ' + ts()
     if (!raw) { if (last !== '') { list.innerHTML = '<div class="hint">板上还没有发言。</div>'; last = '' } return }
     if (raw === last) return
     last = raw
-    var msgs = raw.split('\n## ').filter(Boolean)
+    // 稳健分段：只在「## + 时间戳 + · 角色」处切（消息正文含 "## " 不误切）
+    var parts = ('\n' + raw).split(/\n## (?=\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} · )/)
     var html = ''
-    for (var i = 0; i < msgs.length; i++) {
-      var m = msgs[i]
+    for (var i = 0; i < parts.length; i++) {
+      var m = parts[i].replace(/^\n+/, '').trim()
+      if (!m) continue
       var nl = m.indexOf('\n')
-      var head = (nl < 0 ? m : m.slice(0, nl)).replace(/^## /, '')
+      var head = (nl < 0 ? m : m.slice(0, nl))
       var body = nl < 0 ? '' : m.slice(nl + 1).replace(/^\n+/, '')
-      var mh = head.match(/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) · (\S+)$/)
+      var mh = head.match(/^##? (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) · (\S+)$/)
       var role = mh ? mh[2] : '?'
       var time = mh ? mh[1] : head
       html += '<div class="msg"><div class="meta"><span class="badge ' + badgeCls(role) + '">' + esc(role) + '</span>' + esc(time) + '</div>' +
@@ -77,24 +102,40 @@
     list.innerHTML = html
     list.scrollTop = list.scrollHeight
   }
+  function setHint(t, cls) { hint.textContent = t; hint.className = cls || '' }
   function send() {
-    var text = box.value.trim()
-    if (!text) return
-    var ok = ''
-    try { ok = (window.dsh && dsh.boardSay) ? dsh.boardSay('用户', text) : '' } catch (e) { ok = '' }
-    if (!ok) { document.getElementById('hint').textContent = '板桥未连接，无法发送'; return }
-    document.getElementById('hint').textContent = ok
+    var text = box.value.replace(/\s+$/, '')
+    if (!text.trim()) return
+    var out = ''
+    try { out = (window.dsh && dsh.boardSay) ? dsh.boardSay('用户', text) : '' } catch (e) { out = '' }
+    if (!out) { setHint('发送失败 · 点发送重试', 'err'); return }
+    setHint('已上板', 'ok')
     box.value = ''
+    count()
     last = ''
     setTimeout(render, 400)
   }
-  document.getElementById('send').onclick = send
+  function count() { document.getElementById('count').textContent = box.value.length + '/' + MAX }
+  sendBtn.onclick = send
   document.getElementById('refresh').onclick = function () { last = ''; render() }
+  document.getElementById('back').onclick = function () {
+    if (window.dsh && dsh.boardFinish) { try { dsh.boardFinish(); return } catch (e) {} }
+    if (window.dsh && dsh.boardBack) { try { dsh.boardBack(); return } catch (e) {} }
+    if (window.history.length > 1) { history.back(); return }
+    setHint('请用系统返回手势退出', 'err')
+  }
+  // F1：回车默认=换行（不拦截）；Ctrl/Cmd+回车=发送（外接键盘）
   box.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send() }
+  })
+  box.addEventListener('input', function () {
+    if (box.value.length > MAX) box.value = box.value.slice(0, MAX)
+    count()
+    box.style.height = 'auto'
+    box.style.height = Math.min(box.scrollHeight, 132) + 'px'
   })
   render()
-  setInterval(render, 30000)
+  setInterval(render, 10000)
 </script>
 </body>
 </html>

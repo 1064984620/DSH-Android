@@ -1,4 +1,5 @@
 package io.github.jackwener.dsh.feature.conversation
+package io.github.jackwener.dsh.feature.conversation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -81,6 +82,7 @@ fun SessionDrawer(
     workspace: @Composable () -> Unit = {},
 ) {
     val c = Dsh.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(ArchiveFilter.Hide) }
@@ -104,6 +106,10 @@ fun SessionDrawer(
         }
         workspace()
         PanelEntry(R.drawable.dsw_clock_outline, stringResource(R.string.automation), onAutomation)
+        PanelEntry(R.drawable.dsw_new_chat_outline, "会议栏") {
+            onClose()
+            context.startActivity(android.content.Intent(context, io.github.jackwener.dsh.BoardActivity::class.java))
+        }
         PanelEntry(R.drawable.dsw_shield_outline, stringResource(R.string.drawer_permissions)) { onSettings("Phone") }
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 8.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.sessions), Modifier.weight(1f), style = DshType.xs13m, color = c.labelTertiary)
@@ -219,3 +225,4 @@ private fun SessionRow(
         DButton(stringResource(R.string.delete), { deleting = false; onDelete(s.id) }, variant = BtnVariant.Danger)
     }) { Text(stringResource(R.string.delete_session_body), style = DshType.s14, color = c.labelSecondary) }
 }
+
