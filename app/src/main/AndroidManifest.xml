@@ -139,7 +139,7 @@
                 <data android:scheme="dsh-android" android:host="board" />
             </intent-filter>
         </activity>
-: a plugin package (.tgz / .zip), a SKILL.md, or a link / name / mcpServers
+        <!-- 分享到 DSH → 安装为扩展: a plugin package (.tgz / .zip), a SKILL.md, or a link / name / mcpServers
              JSON as text. MainActivity stages it and opens 设置 → 扩展 (PLUGINS-DESIGN §6.5). -->
         <activity-alias
             android:name=".ExtensionInstall"
