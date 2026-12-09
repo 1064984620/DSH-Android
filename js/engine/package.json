@@ -5,6 +5,7 @@
   "description": "npm project whose production install is the DSH-Android engine tree (dsh pinned exactly).",
   "dependencies": {
     "@deepseek-ai/dsh": "0.2.2-rc.5",
+    "@zaofan/dsh-qqbot": "1.13.50",
     "pnpm": "11.28.9"
   },
   "overrides": {
