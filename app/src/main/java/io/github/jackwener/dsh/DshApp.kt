@@ -24,6 +24,8 @@ class DshApp : Application() {
     @Inject lateinit var agentScreen: dagger.Lazy<AgentScreen>
     @Inject lateinit var updater: dagger.Lazy<io.github.jackwener.dsh.core.update.AppUpdater>
     @Inject lateinit var engine: dagger.Lazy<io.github.jackwener.dsh.core.engine.EngineManager>
+    @Inject lateinit var store: dagger.Lazy<io.github.jackwener.dsh.core.session.SessionStore>
+    @Inject lateinit var dao: dagger.Lazy<io.github.jackwener.dsh.core.data.SessionDao>
 
     override fun onCreate() {
         super.onCreate()
@@ -37,7 +39,8 @@ class DshApp : Application() {
         runCatching { updater.get().start() }.onFailure { android.util.Log.e("DshApp", "updater start failed", it) }
         // Startup work must never crash the process (a bad stored rule used to kill every app start).
         val guard = CoroutineExceptionHandler { _, e -> android.util.Log.e("DshApp", "startup task failed", e) }
-        CoroutineScope(SupervisorJob() + Dispatchers.Default + guard).launch {
+        val startup = CoroutineScope(SupervisorJob() + Dispatchers.Default + guard)
+        startup.launch {
             // Import :engine crash records (ApplicationExitInfo / tombstones) from earlier runs.
             runCatching { io.github.jackwener.dsh.core.engine.EngineDiagnostics.collectExitInfo(this@DshApp) }
             runCatching { triggers.get().sync() }.onFailure { android.util.Log.e("DshApp", "automation sync failed", it) }
@@ -45,6 +48,7 @@ class DshApp : Application() {
             runCatching { agentScreen.get().restoreLeftoverMutes() }
             // 引擎常驻 (#52): every start of :main, including the one boot / an app update / a re-created engine service causes.
             runCatching { engine.get().keepAlive() }
+            runCatching { io.github.jackwener.dsh.core.boardwatch.BoardWatch.start(startup, store.get(), dao.get()) }
         }
     }
 
