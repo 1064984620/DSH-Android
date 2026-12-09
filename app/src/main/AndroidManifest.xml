@@ -125,7 +125,8 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="dsh-android" android:host="account" />
             </intent-filter>
-        
+        </activity>
+
         <!-- 会议模式群聊会话栏（D2 · 114 卡）：WebView + assets/board 前端；dsh-android://board 打开。 -->
         <activity
             android:name=".BoardActivity"
