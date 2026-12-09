@@ -30,16 +30,13 @@ DSH_VERSION="$(node -p 'require(process.argv[1]).dependencies["@deepseek-ai/dsh"
 [[ "$DSH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || die "dsh must be pinned to an exact version (got $DSH_VERSION)"
 
 # ── 1. production install from the committed lockfile ────────────────────────
-# --legacy-peer-deps: bundled plugins (e.g. @zaofan/dsh-qqbot) declare dsh-* peers that
-# the engine provides at runtime (cordis service injection + plugin-extensions pnpmfile),
-# not through npm; without the flag npm ci fails on their non-optional peers (run#25).
-log "npm ci @deepseek-ai/dsh@$DSH_VERSION (production, --ignore-scripts, --legacy-peer-deps)"
+log "npm ci @deepseek-ai/dsh@$DSH_VERSION (production, --ignore-scripts)"
 rm -rf "${STAGE:?}"
 mkdir -p "$STAGE"
 cp "$JS_DIR/engine/package.json" "$JS_DIR/engine/package-lock.json" "$STAGE/"
 # Install scripts are not needed: node-pty/koffi pick prebuilds (pruned anyway),
 # dsh-subprocess-local's only fixes the macOS spawn-helper mode, protobufjs/genai are no-ops.
-(cd "$STAGE" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error --legacy-peer-deps)
+(cd "$STAGE" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error)
 
 # ── 2. our packages, copied (never linked) ───────────────────────────────────
 # js/packages/<dir> → node_modules/<package name>: our @dsh-android packages plus the vendored
