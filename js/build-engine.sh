@@ -30,13 +30,16 @@ DSH_VERSION="$(node -p 'require(process.argv[1]).dependencies["@deepseek-ai/dsh"
 [[ "$DSH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || die "dsh must be pinned to an exact version (got $DSH_VERSION)"
 
 # ── 1. production install from the committed lockfile ────────────────────────
-log "npm ci @deepseek-ai/dsh@$DSH_VERSION (production, --ignore-scripts)"
+# --legacy-peer-deps: bundled plugins (e.g. @zaofan/dsh-qqbot) declare dsh-* peers that
+# the engine provides at runtime (cordis service injection + plugin-extensions pnpmfile),
+# not through npm; without the flag npm ci fails on their non-optional peers (run#25).
+log "npm ci @deepseek-ai/dsh@$DSH_VERSION (production, --ignore-scripts, --legacy-peer-deps)"
 rm -rf "${STAGE:?}"
 mkdir -p "$STAGE"
 cp "$JS_DIR/engine/package.json" "$JS_DIR/engine/package-lock.json" "$STAGE/"
 # Install scripts are not needed: node-pty/koffi pick prebuilds (pruned anyway),
 # dsh-subprocess-local's only fixes the macOS spawn-helper mode, protobufjs/genai are no-ops.
-(cd "$STAGE" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error)
+(cd "$STAGE" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error --legacy-peer-deps)
 
 # ── 2. our packages, copied (never linked) ───────────────────────────────────
 # js/packages/<dir> → node_modules/<package name>: our @dsh-android packages plus the vendored
@@ -194,6 +197,7 @@ grep -q 'patch 15' "$NM/@deepseek-ai/dsh-http-proxy/lib/index.js" || die "http-p
 grep -q 'patch 24' "$NM/@deepseek-ai/dsh-http-proxy/lib/index.js" && grep -q 'patch 24' "$NM/@snnh/dsh-llm-service-lite/lib/index.js" || die "proxy direct-fallback patch (24) missing"
 grep -q 'appendPluginRecord' "$NM/@deepseek-ai/dsh-session/lib/index.js" || die "dsh-session lacks appendPluginRecord (plugin-mode records its selection with it)"
 [[ -f "$NM/@dsh-android/plugin-mode/index.js" ]] || die "plugin-mode missing"
+[[ -f "$NM/@zaofan/dsh-qqbot/entry.js" ]] || die "E-route qqbot missing (entry.js)"
 grep -q 'executeSessionTitleLlm' "$NM/@deepseek-ai/dsh-session-title-llm/lib/index.js" || die "dsh-session-title-llm missing (plugin-guard session-title.js runs its title calls through it)"
 grep -q 'TRANSLATION_TEXT_LIMIT' "$NM/@deepseek-ai/dsh-experimental-translator/lib/index.js" || die "dsh-experimental-translator missing (plugin-guard translate.js translates reasoning through it)"
 [[ -f "$NM/@dsh-android/bundle-android/main.mjs" ]] || die "engine entry main.mjs missing"
