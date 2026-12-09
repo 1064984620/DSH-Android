@@ -1,5 +1,4 @@
 package io.github.jackwener.dsh.feature.conversation
-package io.github.jackwener.dsh.feature.conversation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
