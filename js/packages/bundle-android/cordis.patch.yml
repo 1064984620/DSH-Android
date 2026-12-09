@@ -219,3 +219,9 @@
         appPackage: !!js "process.env.DSH_ANDROID_PACKAGE || ''"
     - id: android-waican
       name: '@dsh-android/plugin-waican'
+    # E 路线闸门实验（19 卡）：QQ Bot 通道；env 未配 QQBOT_APPID/SECRET 时插件应自行降级
+    - id: im-qqbot
+      name: '@zaofan/dsh-qqbot'
+      config:
+        appId: __FROM_ENV__
+        appSecret: __FROM_ENV__
