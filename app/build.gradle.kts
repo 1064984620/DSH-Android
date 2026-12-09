@@ -110,6 +110,8 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     // 用浏览器登录 (#49): the sign-in flow in a Custom Tab when Google refuses the in-app WebView.
     implementation(libs.androidx.browser)
+    // 会议栏（D2 · 114 卡）：WebView 壳。
+    implementation(libs.androidx.webkit)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

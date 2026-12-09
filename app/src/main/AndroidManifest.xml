@@ -125,9 +125,21 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="dsh-android" android:host="account" />
             </intent-filter>
+        
+        <!-- 会议模式群聊会话栏（D2 · 114 卡）：WebView + assets/board 前端；dsh-android://board 打开。 -->
+        <activity
+            android:name=".BoardActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dsh-android" android:host="board" />
+            </intent-filter>
         </activity>
-
-        <!-- 分享到 DSH → 安装为扩展: a plugin package (.tgz / .zip), a SKILL.md, or a link / name / mcpServers
+: a plugin package (.tgz / .zip), a SKILL.md, or a link / name / mcpServers
              JSON as text. MainActivity stages it and opens 设置 → 扩展 (PLUGINS-DESIGN §6.5). -->
         <activity-alias
             android:name=".ExtensionInstall"
