@@ -1,0 +1,24 @@
+--- a/@deepseek-ai/dsh-http-proxy/lib/index.js
++++ b/@deepseek-ai/dsh-http-proxy/lib/index.js
+@@ -573,15 +573,12 @@
+ async function installGlobalProxy(policy, options = {}) {
+ 	const previousPolicy = active;
+ 	if (policy.source === "none") {
+-		if (previousPolicy === void 0) {
+-			active = policy;
+-			return () => {
+-				active = previousPolicy;
+-				return Promise.resolve();
+-			};
+-		}
+ 		const previousInstalled = installed;
+ 		const restoreEnv = inheritedProxyEnv === void 0 ? void 0 : writeProxyEnv(inheritedProxyEnv);
+ 		const undici = await import("undici");
+ 		const previous = undici.getGlobalDispatcher();
+-		const direct = new undici.Agent(h2Options(options));
++		// DSH-Android (patch 26 · r37): the no-proxy case also routes through the policy
++		// dispatcher, so the egress whitelist check (patch 25) covers every engine fetch.
++		const direct = await createPolicyDispatcher(policy, options);
+ 		undici.setGlobalDispatcher(direct);
+ 		active = policy;
+ 		installed = void 0;

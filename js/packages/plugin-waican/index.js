@@ -1,6 +1,18 @@
 // @dsh-android/plugin-waican — 外参系统第一刀：角色预设 + 群聊板（2026-12-07）
 import { readFileSync, appendFileSync, existsSync } from 'node:fs'
 
+// DSH-Android (r37-egress-guard): install the egress whitelist guard unconditionally at engine
+// startup. patch 25's check rides in dsh-http-proxy's policy dispatcher; patch 26 makes the
+// no-proxy case route through it too. installProxyFromEnvironment resolves env proxies; with
+// none the policy is "none" and (patch 26) still yields the egress-checking dispatcher.
+// Failure must never break boot: errors only warn.
+try {
+  const m = await import('@deepseek-ai/dsh-http-proxy')
+  await m.installProxyFromEnvironment(process.env, () => {})
+} catch (e) {
+  console.warn('[waican] egress guard install failed:', e && e.message)
+}
+
 const BOARD = '/sdcard/Download/外参系统/数据层/群聊板/群聊板.md'
 const KB = '/sdcard/Download/外参系统/知识库层/'
 const ROLES = {
