@@ -48,7 +48,7 @@ class DshApp : Application() {
             runCatching { agentScreen.get().restoreLeftoverMutes() }
             // 引擎常驻 (#52): every start of :main, including the one boot / an app update / a re-created engine service causes.
             runCatching { engine.get().keepAlive() }
-            runCatching { io.github.jackwener.dsh.core.boardwatch.BoardWatch.start(startup, store.get(), dao.get()) }
+            runCatching { io.github.jackwener.dsh.core.boardwatch.BoardWatch.start(startup, store.get(), dao.get(), getSharedPreferences("boardwatch-state", MODE_PRIVATE)) }
         }
     }
 

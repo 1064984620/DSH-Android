@@ -247,7 +247,7 @@ class TriggerHub @Inject constructor(
                 is RuleAction.Agent -> {
                     val cause = if (events.size == 1) describe(s, events[0])
                         else "${events.size} events (they arrived while the previous run was busy):\n" + events.map { "- ${describe(s, it)}" }.joinToString("\n")
-                    sessions.get().prompt(sessionId, "[Automation \"${s.name}\" triggered by $cause]\n${a.prompt}", ruleId = e.id)
+                    sessions.get().prompt(sessionId, "[Automation \"${s.name}\" triggered by $cause]\n${a.prompt}", ruleId = e.id, modelId = s.modelId, modelEffort = s.modelEffort)
                     "started"
                 }
             }

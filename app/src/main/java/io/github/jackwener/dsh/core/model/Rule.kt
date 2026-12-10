@@ -17,6 +17,9 @@ data class RuleSpec(
     val cooldownSeconds: Int = DEFAULT_COOLDOWN_SECONDS,
     /** Most runs in any 24 hours; 0 = unlimited. */
     val dailyLimit: Int = DEFAULT_DAILY_LIMIT,
+    /** Optional model override for the rule's unattended session (119 卡 · 模型按需路由). Null = engine default (flash). */
+    val modelId: String? = null,
+    val modelEffort: String? = null,
 ) {
     companion object {
         const val DEFAULT_COOLDOWN_SECONDS = 60

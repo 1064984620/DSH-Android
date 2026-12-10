@@ -71,6 +71,7 @@ fun validateRule(spec: RuleSpec, knownTools: Set<String>, now: Long = System.cur
     }
     if (spec.cooldownSeconds !in 0..RuleSpec.MAX_COOLDOWN_SECONDS) p += "cooldownSeconds must be 0..${RuleSpec.MAX_COOLDOWN_SECONDS}, got ${spec.cooldownSeconds}"
     if (spec.dailyLimit < 0) p += "dailyLimit must be >= 0 (0 = unlimited), got ${spec.dailyLimit}"
+    if (spec.modelEffort != null && spec.modelId == null) p += "modelEffort needs modelId"
     var allowed = spec.allowedTools.map { it.trim() }.filter { it.isNotEmpty() }
     when (val a = spec.action) {
         is RuleAction.Agent -> if (a.prompt.isBlank()) p += "agent action needs a non-empty prompt"
