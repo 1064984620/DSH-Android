@@ -79,9 +79,13 @@ object BoardWatch {
         ("\n" + raw).split(Regex("\\n## (?=\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2} · )"))
             .map { it.trim() }.filter { it.isNotEmpty() }
 
-    /** 仅正文首行找 @角色（55 卡口径；r34 的"前 3 行"会误注入正文提及的 @角色，凌越 06:35 自回响反馈）。 */
+    /** 仅正文首行找 @角色（55 卡口径；r34 的"前 3 行"会误注入正文提及的 @角色，凌越 06:35 自回响反馈）。
+     *  r36-headline-fix：r35 取的是切块首行=时间戳头行（永不含 @）→ 派单全失效 [据:38C 验收 ②]；
+     *  改为跳过时间戳头行、取正文首行（空行滤除后 lines[1]）。 */
     private fun roleOf(msg: String): String? {
-        val head = msg.lineSequence().firstOrNull() ?: return null
+        val lines = msg.lineSequence().filter { it.isNotBlank() }.toList()
+        if (lines.size < 2) return null
+        val head = lines[1]   // lines[0]=时间戳头行；lines[1]=正文首行
         for (r in ROLES) if (head.contains("@$r")) return r
         return null
     }

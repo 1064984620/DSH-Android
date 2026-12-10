@@ -1,0 +1,86 @@
+--- a/@deepseek-ai/dsh-http-proxy/lib/index.js
++++ b/@deepseek-ai/dsh-http-proxy/lib/index.js
+@@ -460,6 +460,16 @@
+ 	};
+ 	class ProxyOrDirect extends Dispatcher {
+ 		dispatch(opts, handler) {
++			// DSH-Android (patch 25): outbound egress whitelist — default-deny any origin whose host is
++			// not in the shared-storage list (user-editable, re-read at most every few seconds). A global
++			// hook `__dshEgressAsk(host)` may upgrade a deny into a prompt; without it every miss is
++			// denied and appended to the egress log. Loopback and empty hosts always pass.
++			const verdict = egressCheck(String(opts.origin));
++			if (verdict !== "allow") {
++				egressDeniedLog(verdict.host);
++				handler.onError?.(new Error(`egress blocked: ${verdict.host} not in whitelist (${verdict.reason})`));
++				return true;
++			}
+ 			const proxy = proxyForUrl(policy, new URL(String(opts.origin)));
+ 			if (proxy === void 0) return routed.dispatch(opts, handler);
+ 			const up = reachable(proxy);
+@@ -476,6 +476,66 @@
+ 	}
+ 	return new ProxyOrDirect();
+ }
++// DSH-Android (patch 25): outbound egress whitelist — default-deny, user-editable list on shared storage.
++// The list is `{"hosts":["api.deepseek.com", ...]}`; a bare entry also matches every subdomain.
++// The file lives on shared storage so a reinstall (uninstall + install, which wipes app-private data)
++// does not lose it. A corrupt or unreadable file falls back to the builtin defaults — never fail open.
++const EGRESS_FILE = "/sdcard/Download/外参系统/数据层/net-egress-whitelist.json";
++const EGRESS_LOG = "/sdcard/Download/外参系统/数据层/egress-denied.log";
++const EGRESS_TTL_MS = 3e3;
++const EGRESS_DEFAULT_HOSTS = [
++	"api.deepseek.com",
++	"github.com",
++	"api.github.com",
++	"raw.githubusercontent.com",
++	"objects.githubusercontent.com",
++	"codeload.github.com",
++	"cdn.jsdelivr.net",
++	"fastly.jsdelivr.net",
++	"gcore.jsdelivr.net",
++	"testingcf.jsdelivr.net",
++	"data.jsdelivr.com",
++	"unpkg.com",
++	"registry.npmmirror.com",
++	"dshfind.com"
++];
++let egressState = { at: 0, mtime: 0, hosts: EGRESS_DEFAULT_HOSTS, source: "builtin" };
++function egressLoad() {
++	try {
++		const { readFileSync, statSync } = require("node:fs");
++		const st = statSync(EGRESS_FILE, { throwIfNoEntry: false });
++		if (!st) return egressState;
++		if (egressState.at && Date.now() - egressState.at < EGRESS_TTL_MS && st.mtimeMs === egressState.mtime) return egressState;
++		const parsed = JSON.parse(readFileSync(EGRESS_FILE, "utf8"));
++		const hosts = Array.isArray(parsed && parsed.hosts)
++			? parsed.hosts.map((h) => String(h).toLowerCase().replace(/^\./, "").replace(/\/$/, "")).filter(Boolean)
++			: EGRESS_DEFAULT_HOSTS;
++		egressState = { at: Date.now(), mtime: st.mtimeMs, hosts, source: hosts === EGRESS_DEFAULT_HOSTS ? "builtin" : "file" };
++		return egressState;
++	} catch {
++		// corrupt / unreadable list → builtin defaults; never fail open
++		egressState = { at: Date.now(), mtime: 0, hosts: EGRESS_DEFAULT_HOSTS, source: "builtin" };
++		return egressState;
++	}
++}
++function egressCheck(origin) {
++	let host;
++	try { host = new URL(origin).hostname.toLowerCase().replace(/^\[|\]$/gu, ""); } catch { host = String(origin); }
++	if (host === "" || host === "localhost" || host === "127.0.0.1" || host === "::1") return "allow";
++	const state = egressLoad();
++	if (state.hosts.some((entry) => host === entry || host.endsWith("." + entry))) return "allow";
++	const ask = globalThis.__dshEgressAsk;
++	if (typeof ask === "function") {
++		try {
++			const answer = ask(host);
++			if (answer === true || answer === "always" || answer === "once") return "allow";
++		} catch { /* fall through to deny */ }
++	}
++	return { host, reason: state.source };
++}
++function egressDeniedLog(host) {
++	try { const { appendFileSync } = require("node:fs"); appendFileSync(EGRESS_LOG, `${new Date().toISOString()} ${host}\n`); } catch { /* logging must never break the request */ }
++}
+ /** DSH-Android (patch 24): how long a proxy reachability answer is trusted, and how long one check may take. */
+ const PROXY_PROBE_TTL_MS = 3e4;
+ const PROXY_PROBE_TIMEOUT_MS = 1500;
