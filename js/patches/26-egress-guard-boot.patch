@@ -1,6 +1,6 @@
 --- a/@deepseek-ai/dsh-http-proxy/lib/index.js
 +++ b/@deepseek-ai/dsh-http-proxy/lib/index.js
-@@ -573,15 +573,12 @@
+@@ -573,18 +573,13 @@
  async function installGlobalProxy(policy, options = {}) {
  	const previousPolicy = active;
  	if (policy.source === "none") {
