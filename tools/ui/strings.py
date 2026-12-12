@@ -2,7 +2,7 @@
 import sys, os
 out = sys.argv[1]
 S = [
-("app_name", "外参", "外参"),
+("app_name", "凌越", "凌越"),
 ("tile_label", "问 DSH", "Ask DSH"),
 ("a11y_description", "让 DSH 在你发起任务时读取屏幕内容，并替你点按、输入和滑动。数据只会作为你发起的任务的一部分发送给你配置的模型，不会被收集或发往其他地方。", "Lets the DSH agent read the screen and tap, type and swipe for you when you ask it to. Nothing is collected or sent anywhere except to the model you configured, as part of a task you started."),
 ("engine_running", "Agent 引擎运行中", "Agent engine running"),
