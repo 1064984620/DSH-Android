@@ -49,8 +49,6 @@ fun Wordmark(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Whale(width = 24.dp)
         Spacer(Modifier.width(8.dp))
-        Text("deepseek", style = DshType.l20.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(600), letterSpacing = (-0.2).sp), color = Dsh.colors.labelPrimary)
-        Spacer(Modifier.width(5.dp))
-        Text("HARNESS", style = DshType.xxxs11m.copy(letterSpacing = 1.sp), color = Dsh.colors.labelTertiary)
+        Text("外参", style = DshType.l20.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(600), letterSpacing = (-0.2).sp), color = Dsh.colors.labelPrimary)
     }
 }
