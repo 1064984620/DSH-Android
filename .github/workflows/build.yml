@@ -13,6 +13,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Fixed debug keystore (签名固定：换装可覆盖安装不丢数据)
+        run: |
+          mkdir -p ~/.android keystore
+          if [ -f keystore/debug.keystore ]; then
+            cp keystore/debug.keystore ~/.android/debug.keystore
+            echo "keystore: 复用仓库件"
+          else
+            keytool -genkeypair -keystore keystore/debug.keystore -alias androiddebugkey \
+              -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10950 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            cp keystore/debug.keystore ~/.android/debug.keystore
+            echo "keystore: 首次生成"
+          fi
+          ls -la ~/.android/ keystore/
       - name: Android SDK platform 37.2
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
@@ -65,20 +79,6 @@ jobs:
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/librg.so'
           echo "APK native libs OK: $APK"
 
-      - name: Fixed debug keystore (签名固定：换装可覆盖安装不丢数据)
-        run: |
-          mkdir -p ~/.android keystore
-          if [ -f keystore/debug.keystore ]; then
-            cp keystore/debug.keystore ~/.android/debug.keystore
-            echo "keystore: 复用仓库件"
-          else
-            keytool -genkeypair -keystore keystore/debug.keystore -alias androiddebugkey \
-              -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10950 \
-              -dname "CN=Android Debug,O=Android,C=US"
-            cp keystore/debug.keystore ~/.android/debug.keystore
-            echo "keystore: 首次生成"
-          fi
-          ls -la ~/.android/ keystore/
       - name: Print signing cert fingerprint
         if: always()
         run: |
