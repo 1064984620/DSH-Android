@@ -178,8 +178,8 @@ class QuickActivity : ComponentActivity() {
     private fun isShareOrTask(i: Intent) = i.action == Intent.ACTION_SEND || i.action == Intent.ACTION_SEND_MULTIPLE || i.action == ACTION_RUN_TASK
 
     private fun captureContext(i: Intent) {
-        // A double tap on the floating ball captured the screen itself, before the ball was shown again.
-        if (!i.getBooleanExtra(EXTRA_FROM_ASSIST, false) && !i.getBooleanExtra(EXTRA_SCREEN, false) && i.action != ACTION_RUN_TASK) ScreenContext.captureFromAccessibility()
+        // 2026-12-13 r42（用户批）：不再自动抓屏。原先每次打开面板都用无障碍抓整屏结构塞进会话=烧 token；
+        // 需要看当前页面时走悬浮球双击（EXTRA_SCREEN）或电源键助手（EXTRA_FROM_ASSIST）。
     }
 
     /**
