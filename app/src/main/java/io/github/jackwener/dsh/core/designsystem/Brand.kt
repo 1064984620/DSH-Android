@@ -29,7 +29,7 @@ import io.github.jackwener.dsh.R
 /** The DeepSeek whale (dsh FishLogo), drawn in the current text color. */
 @Composable
 fun Whale(modifier: Modifier = Modifier, width: Dp = 34.dp, tint: Color = Dsh.colors.labelPrimary) =
-    Icon(painterResource(R.drawable.dsw_whale), null, modifier.size(width, width * 17.04f / 23.16f), tint = tint)
+    Icon(painterResource(R.drawable.dsw_whale), null, modifier.size(width), tint = tint)
 
 /**
  * Running indicator whale: dsh animates a 28 px whale sprite; here the vector whale "swims"
@@ -47,7 +47,7 @@ fun SwimmingWhale(width: Dp = 14.dp, tint: Color = Dsh.colors.deepDiving) {
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_ball_face), null, Modifier.size(24.dp), tint = Color.Unspecified)
+        Icon(painterResource(R.drawable.ic_ball_face), null, Modifier.size(28.dp), tint = Color.Unspecified)
         Spacer(Modifier.width(8.dp))
         Text("凌越", style = DshType.l20.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(600), letterSpacing = (-0.2).sp), color = Dsh.colors.labelPrimary)
     }
