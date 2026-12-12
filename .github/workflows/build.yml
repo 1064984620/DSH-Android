@@ -64,6 +64,36 @@ jobs:
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libdsh_flock.so'
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/librg.so'
           echo "APK native libs OK: $APK"
+
+      - name: Fixed debug keystore (签名固定：换装可覆盖安装不丢数据)
+        run: |
+          mkdir -p ~/.android keystore
+          if [ -f keystore/debug.keystore ]; then
+            cp keystore/debug.keystore ~/.android/debug.keystore
+            echo "keystore: 复用仓库件"
+          else
+            keytool -genkeypair -keystore keystore/debug.keystore -alias androiddebugkey \
+              -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10950 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            cp keystore/debug.keystore ~/.android/debug.keystore
+            echo "keystore: 首次生成"
+          fi
+          ls -la ~/.android/ keystore/
+      - name: Print signing cert fingerprint
+        if: always()
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* 2>/dev/null | sort | tail -1)
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          if [ -n "$BT" ] && [ -f "$APK" ]; then
+            "$BT/apksigner" verify --print-certs "$APK" | grep -i "SHA-256" || true
+          else
+            echo "no apk yet (this step runs even on failure)"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debug-keystore
+          path: keystore/debug.keystore
       - uses: actions/upload-artifact@v4
         with:
           name: dsh-android-debug-apk
