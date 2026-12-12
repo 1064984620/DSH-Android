@@ -49,6 +49,6 @@ fun Wordmark(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(R.drawable.ic_ball_face), null, Modifier.size(24.dp), tint = Color.Unspecified)
         Spacer(Modifier.width(8.dp))
-        Text("外参", style = DshType.l20.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(600), letterSpacing = (-0.2).sp), color = Dsh.colors.labelPrimary)
+        Text("凌越", style = DshType.l20.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(600), letterSpacing = (-0.2).sp), color = Dsh.colors.labelPrimary)
     }
 }
