@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.jackwener.dsh"
         minSdk = 29
         targetSdk = 36
-        versionCode = 35
-        versionName = "0.4.3"
+        versionCode = 36
+        versionName = "0.4.4"
         ndk { abiFilters += "arm64-v8a" }
         // Bundled official Shizuku APK (in-app install/update); pinned in tools/fetch-shizuku.sh.
         buildConfigField("String", "SHIZUKU_VERSION", "\"${shizukuPin("VERSION")}\"")
@@ -36,6 +36,17 @@ android {
     // Without them a release build falls back to the debug key.
     val signingProp = { k: String -> providers.gradleProperty("dsh.signing.$k").orNull }
     signingConfigs {
+        // 2026-12-13 r43（青萍 46 卡 A 方案）：显式固定 debug 签名。AGP 不读 runner 的 ~/.android，
+        // 必须在这里 pin 住仓库里的 keystore，否则每次构建签名都不同（换装被迫卸载）。
+        create("fixedDebug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
         if (signingProp("storeFile") != null) create("release") {
             storeFile = file(signingProp("storeFile")!!)
             storePassword = signingProp("storePassword")
@@ -49,6 +60,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("fixedDebug")
+        }
         release {
             // R8 stays off until a minified build has been verified on a device.
             isMinifyEnabled = false
