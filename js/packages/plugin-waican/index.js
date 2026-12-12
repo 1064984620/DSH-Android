@@ -8,7 +8,7 @@ import { readFileSync, appendFileSync, existsSync } from 'node:fs'
 // Failure must never break boot: errors only warn.
 try {
   const m = await import('@deepseek-ai/dsh-http-proxy')
-  await m.installProxyFromEnvironment(process.env, () => {})
+  await m.installProxyFromEnvironment(new Map(Object.entries(process.env).map(([k, v]) => [k, { value: v }])), () => {})
 } catch (e) {
   console.warn('[waican] egress guard install failed:', e && e.message)
 }
