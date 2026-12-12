@@ -25,8 +25,8 @@
 +// The list is `{"hosts":["api.deepseek.com", ...]}`; a bare entry also matches every subdomain.
 +// The file lives on shared storage so a reinstall (uninstall + install, which wipes app-private data)
 +// does not lose it. A corrupt or unreadable file falls back to the builtin defaults — never fail open.
-+const EGRESS_FILE = "/sdcard/Download/外参系统/数据层/net-egress-whitelist.json";
-+const EGRESS_LOG = "/sdcard/Download/外参系统/数据层/egress-denied.log";
++const EGRESS_FILE = "/sdcard/Download/外参系统/记忆系统/数据层/net-egress-whitelist.json";
++const EGRESS_LOG = "/sdcard/Download/外参系统/记忆系统/数据层/egress-denied.log";
 +const EGRESS_TTL_MS = 3e3;
 +const EGRESS_DEFAULT_HOSTS = [
 +	"api.deepseek.com",

@@ -13,8 +13,8 @@ try {
   console.warn('[waican] egress guard install failed:', e && e.message)
 }
 
-const BOARD = '/sdcard/Download/外参系统/数据层/群聊板/群聊板.md'
-const KB = '/sdcard/Download/外参系统/知识库层/'
+const BOARD = '/sdcard/Download/外参系统/记忆系统/数据层/群聊板/群聊板.md'
+const KB = '/sdcard/Download/外参系统/记忆系统/知识库层/'
 const ROLES = {
   外参: `角色：外参（现任）
 定位：出谋划策、查漏补缺

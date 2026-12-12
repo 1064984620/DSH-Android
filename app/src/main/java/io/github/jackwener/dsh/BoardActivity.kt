@@ -28,7 +28,7 @@ import java.util.TimeZone
  */
 class BoardActivity : ComponentActivity() {
 
-    private val boardFile = File("/sdcard/Download/外参系统/数据层/群聊板/群聊板.md")
+    private val boardFile = File("/sdcard/Download/外参系统/记忆系统/数据层/群聊板/群聊板.md")
     private val handler = Handler(Looper.getMainLooper())
     private var web: WebView? = null
     private var lastMtime = 0L

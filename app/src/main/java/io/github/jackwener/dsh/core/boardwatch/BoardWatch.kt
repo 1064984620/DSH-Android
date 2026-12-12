@@ -23,7 +23,7 @@ import java.io.File
 object BoardWatch {
     private const val TAG = "BoardWatch"
     private const val PREFS = "boardwatch-state"
-    private const val BOARD = "/sdcard/Download/外参系统/数据层/群聊板/群聊板.md"
+    private const val BOARD = "/sdcard/Download/外参系统/记忆系统/数据层/群聊板/群聊板.md"
     private val ROLES = setOf("外参", "凌越", "青萍", "常白", "混沌")
     private const val POLL_MS = 1200L
     private const val DEBOUNCE_MS = 2000L
