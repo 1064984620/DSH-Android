@@ -2,6 +2,7 @@ package io.github.jackwener.dsh.core.platform
 
 import android.content.Context
 import android.os.Environment
+import android.util.Log
 import java.io.File
 
 /**
@@ -25,7 +26,7 @@ object KernelInstaller {
         "启动包/外参-39.md" to "外参精读/39-启动包-一页.md",
         "启动包/常白-00A.md" to "常白精读/00A-常白启动包-一页.md",
         "启动包/常白-00O.md" to "常白精读/00O-出厂台词与引导页-常白-v1.md",
-        "宣传文案-四角色.md" to "宣传文案-四角色.md",
+        "宣传文案-四角色.md" to "共用/宣传文案-四角色.md",
     )
 
     private fun target(dshHome: File, asset: String): File = when {
@@ -34,25 +35,24 @@ object KernelInstaller {
         else -> File(SHARED, "Download/外参系统/记忆系统/知识库层/" + (NAME[asset] ?: asset))
     }
 
+    /** 每次启动逐件补缺（幂等）：存在即跳过；失败记日志，下次启动再补（all-files 授权后自然补齐）。 */
     fun ensure(context: Context) {
         val dshHome = File(context.filesDir, "dsh-home")
-        if (File(dshHome, "AGENTS.md").exists()) return
-        runCatching {
-            val assets = context.assets
-            val queue = ArrayDeque<String>()
-            queue.add("kernel")
-            var copied = 0
-            while (queue.isNotEmpty()) {
-                val dir = queue.removeFirst()
-                for (name in assets.list(dir).orEmpty()) {
-                    val p = "$dir/$name"
-                    val children = assets.list(p)
-                    if (!children.isNullOrEmpty()) { queue.add(p); continue }
-                    val out = target(dshHome, p.removePrefix("kernel/"))
+        val assets = context.assets
+        val queue = ArrayDeque<String>()
+        queue.add("kernel")
+        while (queue.isNotEmpty()) {
+            val dir = queue.removeFirst()
+            for (name in assets.list(dir).orEmpty()) {
+                val p = "$dir/$name"
+                val children = assets.list(p)
+                if (!children.isNullOrEmpty()) { queue.add(p); continue }
+                val out = target(dshHome, p.removePrefix("kernel/"))
+                if (out.exists()) continue
+                runCatching {
                     out.parentFile?.mkdirs()
                     assets.open(p).use { i -> out.outputStream().use { i.copyTo(it) } }
-                    copied++
-                }
+                }.onFailure { Log.w("KernelInstaller", "copy failed: $p → $out", it) }
             }
         }
     }
