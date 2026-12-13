@@ -45,6 +45,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import io.github.jackwener.dsh.core.designsystem.Radius
+import io.github.jackwener.dsh.core.designsystem.pressable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -209,7 +212,33 @@ private fun EmptyHero(vm: HomeViewModel, composer: ComposerState, settings: Sett
             Text(stringResource(R.string.remote_hero, h.name), Modifier.padding(top = 8.dp), style = DshType.xs13, color = c.labelTertiary)
         }
         Spacer(Modifier.height(28.dp))
+        RoleCards(onPick = { name -> vm.newSession(name) })
+        Spacer(Modifier.height(20.dp))
         ComposerSlot(vm, composer, settings, live, conv, hero = true, onAutomation = onAutomation, onManageModes = { onSettings("Modes") })
+    }
+}
+
+/** B7 首装引导：四角色卡片，点谁进谁的对话（打字口令仍可用）。 */
+@Composable
+private fun RoleCards(onPick: (String) -> Unit) {
+    val c = Dsh.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.role_hint), style = DshType.xs13, color = c.labelTertiary)
+        listOf(
+            "凌越" to R.string.role_lingyue,
+            "青萍" to R.string.role_qingping,
+            "外参" to R.string.role_waican,
+            "常白" to R.string.role_changbai,
+        ).chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (name, descRes) ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(c.selector).pressable({ onPick(name) }, Radius.sm).padding(12.dp)) {
+                        Text(name, style = DshType.s14m, color = c.labelPrimary)
+                        Text(stringResource(descRes), style = DshType.xs13, color = c.labelSecondary)
+                    }
+                }
+            }
+        }
     }
 }
 

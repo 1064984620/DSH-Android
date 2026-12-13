@@ -1104,4 +1104,9 @@
     <string name="ds_prices">模型价格</string>
     <string name="ds_prices_unset">未设置</string>
     <string name="ds_prices_desc">用于估算对话花费（对话里的“用量”），按官方价格页填写即可；不影响请求，也不会按余额扣费核对。</string>
+    <string name="role_hint">我们四个都在：点谁跟谁聊，也可以直接输入名字</string>
+    <string name="role_lingyue">推理：把难题拆成两条路再动手</string>
+    <string name="role_qingping">情报：想知道什么，查给你看</string>
+    <string name="role_waican">参谋：查漏洞、给建议、帮你把关</string>
+    <string name="role_changbai">表达：把难事说成人人懂的话</string>
 </resources>

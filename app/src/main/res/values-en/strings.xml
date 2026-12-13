@@ -1104,4 +1104,9 @@
     <string name="ds_prices">Model prices</string>
     <string name="ds_prices_unset">Not set</string>
     <string name="ds_prices_desc">For the conversation\'s cost estimate (Usage): copy them from the official pricing page. Requests are unchanged.</string>
+    <string name="role_hint">All four of us are here: tap to chat, or just type a name</string>
+    <string name="role_lingyue">Reasoning: splits hard problems into two paths</string>
+    <string name="role_qingping">Intelligence: asks and finds out for you</string>
+    <string name="role_waican">Advisor: finds holes, gives advice, checks</string>
+    <string name="role_changbai">Expression: puts hard things in plain words</string>
 </resources>
