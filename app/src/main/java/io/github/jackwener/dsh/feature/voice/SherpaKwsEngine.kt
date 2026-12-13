@@ -57,7 +57,8 @@ class SherpaKwsEngine(private val context: Context) : KwsEngine {
                 while (running) {
                     val n = rec.read(buf, 0, buf.size)
                     if (n > 0) {
-                        stream.acceptWaveform(buf, SAMPLE_RATE)
+                        val floats = FloatArray(n) { i -> buf[i] / 32768f }
+                        stream.acceptWaveform(floats, SAMPLE_RATE)
                         while (kws.isReady(stream)) {
                             val kw = kws.getResult(stream).keyword
                             kws.reset(stream)
