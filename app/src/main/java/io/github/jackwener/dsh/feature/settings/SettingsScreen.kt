@@ -263,6 +263,7 @@ private fun GeneralSection(vm: SettingsViewModel, onAddProvider: (String) -> Uni
             trailing = { DSwitch(s.floatingBall && canOverlay, { on -> if (on && !canOverlay) openOverlay() else { wantBall = false; vm.setBall(on) } }) })
         if (s.floatingBall && canOverlay) SettingsRow(stringResource(R.string.ball_status_setting), stringResource(R.string.ball_status_setting_desc),
             trailing = { DSwitch(s.ballStatus, { vm.setBallStatus(it) }) })
+        SettingsRow(stringResource(R.string.kws_wake), stringResource(R.string.kws_wake_desc), divider = false, trailing = { DSwitch(s.kwsWake, { vm.setKwsWake(it) }) })
         SettingsRow(stringResource(R.string.default_assistant), stringResource(R.string.default_assistant_desc), onClick = { vm.openAssistantSettings(context) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

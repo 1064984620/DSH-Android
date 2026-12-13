@@ -1109,4 +1109,6 @@
     <string name="role_qingping">情报：想知道什么，查给你看</string>
     <string name="role_waican">参谋：查漏洞、给建议、帮你把关</string>
     <string name="role_changbai">表达：把难事说成人人懂的话</string>
+    <string name="kws_wake">语音唤醒</string>
+    <string name="kws_wake_desc">喊「你好凌越」唤起面板（本地识别，录音不保存不上传）</string>
 </resources>

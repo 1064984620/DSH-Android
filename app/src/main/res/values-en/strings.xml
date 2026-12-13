@@ -1109,4 +1109,6 @@
     <string name="role_qingping">Intelligence: asks and finds out for you</string>
     <string name="role_waican">Advisor: finds holes, gives advice, checks</string>
     <string name="role_changbai">Expression: puts hard things in plain words</string>
+    <string name="kws_wake">Voice wake</string>
+    <string name="kws_wake_desc">Say \"你好凌越\" to open the panel (on-device; audio is never saved or uploaded)</string>
 </resources>

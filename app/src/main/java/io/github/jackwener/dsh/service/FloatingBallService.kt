@@ -86,6 +86,10 @@ class FloatingBallService : Service() {
     private var capsule: TextView? = null
     /** The conversation the capsule speaks for (tap opens it). */
     private var capsuleSession: String? = null
+    /** B6 KWS：唤醒引擎+去抖。 */
+    private val kwsEngine by lazy { io.github.jackwener.dsh.feature.voice.SherpaKwsEngine(this) }
+    private var kwsOn = false
+    private var lastWakeAt = 0L
     private var border: ControlBorder? = null
     private var borderPulse: ObjectAnimator? = null
     private var inFront = false
@@ -109,6 +113,8 @@ class FloatingBallService : Service() {
             .setContentIntent(Notifications.openRunning(this)).build(),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return }
+        scope.launch { settings.settings.map { it.kwsWake }.distinctUntilChanged().collect { on -> kwsOn = on; if (!on) kwsEngine.stop() } }
+        scope.launch { settings.settings.map { it.ballStatus to it.kwsWake }.distinctUntilChanged().collect { (ball, kws) -> if (ball && kws && !kwsEngine.isRunning) kwsEngine.start(::onKwsWake) } }
         wm = getSystemService(WindowManager::class.java)
         val size = (48 * resources.displayMetrics.density).toInt()
         val margin = (8 * resources.displayMetrics.density).toInt()
@@ -406,7 +412,16 @@ class FloatingBallService : Service() {
 
     private fun openVoice() = ActivityStarts.start(this, Intent(this, QuickActivity::class.java).putExtra(QuickActivity.EXTRA_VOICE, true))
 
+    /** B6 唤醒：去抖 1.5s 后唤起面板（与点悬浮球同路径）。 */
+    private fun onKwsWake(keyword: String) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastWakeAt < KWS_DEBOUNCE_MS) return
+        lastWakeAt = now
+        open()
+    }
+
     override fun onDestroy() {
+        kwsEngine.stop()
         destroyed = true
         if (active === this) active = null
         scope.cancel()
@@ -444,6 +459,7 @@ class FloatingBallService : Service() {
 
     companion object {
         private const val SHOT_HIDE_MS = 120L
+        private const val KWS_DEBOUNCE_MS = 1500L
         private const val CAPSULE_FILL = 0xE60F1115.toInt()
         private const val COLOR_WORKING = 0xFF4176E6.toInt()
         private const val COLOR_NEEDS_YOU = 0xFFF59E0B.toInt()
