@@ -232,7 +232,7 @@ private fun RoleCards(onPick: (String) -> Unit) {
         ).chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (name, descRes) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(c.selector).pressable({ onPick(name) }, Radius.sm).padding(12.dp)) {
+                    Column(Modifier.weight(1f).background(c.selector).pressable({ onPick(name) }, Radius.md).padding(12.dp)) {
                         Text(name, style = DshType.s14m, color = c.labelPrimary)
                         Text(stringResource(descRes), style = DshType.xs13, color = c.labelSecondary)
                     }

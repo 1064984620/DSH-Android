@@ -51,7 +51,9 @@ object KernelInstaller {
                 if (out.exists()) continue
                 runCatching {
                     out.parentFile?.mkdirs()
-                    assets.open(p).use { i -> out.outputStream().use { i.copyTo(it) } }
+                    val tmp = File(out.path + ".tmp")
+                    assets.open(p).use { i -> tmp.outputStream().use { i.copyTo(it) } }
+                    if (!tmp.renameTo(out)) { tmp.copyTo(out, overwrite = true); tmp.delete() }
                 }.onFailure { Log.w("KernelInstaller", "copy failed: $p → $out", it) }
             }
         }
