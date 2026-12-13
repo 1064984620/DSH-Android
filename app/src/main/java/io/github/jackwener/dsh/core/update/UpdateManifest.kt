@@ -38,7 +38,7 @@ data class UpdateManifest(
 
     companion object {
         const val FORMAT = 1L
-        private const val REPO = "jackwener/DSH-Android"
+        private const val REPO = "1064984620/DSH-Android"  // B10：指向我们 fork 的 releases（勿指上游：签名不符装不上）
 
         /**
          * Where `update.json` is fetched from, in order (first valid one wins, the next starts a few
