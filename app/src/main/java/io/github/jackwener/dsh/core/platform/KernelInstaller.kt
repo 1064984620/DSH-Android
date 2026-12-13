@@ -8,7 +8,7 @@ import java.io.File
 /**
  * B8 包内内核（新用户开箱）：
  * assets/kernel 最小件 → dsh-home（AGENTS+skills）与共享区骨架（启动包/卡/宣传文案）。
- * 判据：dsh-home/AGENTS.md 不存在才拷贝；自用（已有文件）自动跳过，只补缺。
+ * 判据：逐件补缺（目标存在即跳过）；失败记日志下次启动再补。自用（已有文件）自动跳过。
  * 拷贝失败不阻断启动（runCatching）。
  */
 object KernelInstaller {
