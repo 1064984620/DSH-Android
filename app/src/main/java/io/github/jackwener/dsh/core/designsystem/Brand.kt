@@ -52,3 +52,8 @@ fun Wordmark(modifier: Modifier = Modifier) {
         Text("凌越", style = DshType.l20.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight(600), letterSpacing = (-0.2).sp), color = Dsh.colors.labelPrimary)
     }
 }
+
+/** 人物标：启动器/悬浮球/面板标题共用（B3）。 */
+@Composable
+fun PersonMark(modifier: Modifier = Modifier, width: Dp = 20.dp) =
+    Icon(painterResource(R.drawable.ic_ball_face), null, modifier.size(width))
