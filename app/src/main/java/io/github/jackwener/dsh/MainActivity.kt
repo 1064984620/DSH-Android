@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        io.github.jackwener.dsh.core.platform.KernelInstaller.ensure(this)  // B8 内核：新用户首启拷贝（自用跳过）
         // Only for a fresh launch: after recreation (rotation, theme) the user may have moved on.
         if (savedInstanceState == null) {
             pendingSession = sessionOf(intent)
