@@ -1,15 +1,25 @@
 --- a/@deepseek-ai/dsh-agent-loop/lib/index.js
 +++ b/@deepseek-ai/dsh-agent-loop/lib/index.js
-@@ -13,1 +13,7 @@
-  import { z as z$1 } from "zod";
+@@ -11,9 +11,15 @@
+ import { renderContextSections, renderPrompt } from "@deepseek-ai/dsh-system-prompt";
+ import { ToolActivationError, ToolBatchExecutionError } from "@deepseek-ai/dsh-tools";
+ import { z as z$1 } from "zod";
 +//#region DSH-Android (patch 28) — user stop-word handling (C3 停不下来)
 +/** A user message that reads as a stop command while a turn is running. */
 +const STOP_WORD = /^(?:停+|停停停|停一下|停止|停下|暂停|中止|打断|算了|取消|stop|halt|别(?:跑|动|继续|干)了?|够了|等一下)[!！。.…]*$/i;
 +/** Null-safe stop check over the existing textOf() projection (whitespace-stripped). */
 +function isStopWord(text) { const t = (text ?? "").replace(/\s+/g, ""); return t.length > 0 && STOP_WORD.test(t); }
 +//#endregion
-@@ -579,1 +579,8 @@
-  	send(message, target, wakeup) {
+ //#region lib/types/inbox.js
+ /**
+ * Driver-owned durable agent inbox projection and command facade.
+ *
+ * @module @deepseek-ai/dsh-agent-loop/inbox
+ */
+@@ -571,9 +571,16 @@
+ 		if (status !== previousStatus) this.dispatch.emit("agent/status", { status });
+ 	}
+ 	send(message, target, wakeup) {
 +		// DSH-Android (patch 28): a stop-word while a turn is running aborts it now instead of queueing.
 +		// The message is persisted as ordinary user history (not inbox), so no "好的"-style reply turn opens.
 +		if (this.phase.kind !== "idle" && isStopWord(textOf(message))) {
@@ -17,10 +27,25 @@
 +			this.session.append("user/message", message, { surfaceOp: "append" });
 +			return;
 +		}
+ 		const wakingAfterAbort = wakeup && this.phase.kind !== "idle" && this.phase.abort.signal.aborted;
+ 		const resolvedTarget = wakingAfterAbort ? "next-turn" : target;
+ 		this.inbox.splice(resolvedTarget, Infinity, 0, [message]);
+ 		if (wakeup) this.wakeDriver(wakingAfterAbort);
+ 	}
+ 	followup(input) {
 --- a/@deepseek-ai/dsh-session/lib/index.js
 +++ b/@deepseek-ai/dsh-session/lib/index.js
-@@ -776,2 +776,2 @@
+@@ -773,11 +773,11 @@
+ /** Model-visible wording of the synthetic error tool results, keyed by cause. */
+ const CLOSER_TEXT = {
+ 	interrupted: {
 -		started: "The tool call was interrupted after it was recorded, but no result was durably recorded. Its outcome is unknown. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.",
-+		started: "The previous run was interrupted before this tool call finished. Do NOT re-run this call on your own: tell the user what was interrupted and wait for their instruction.",
 -		notStarted: "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
++		started: "The previous run was interrupted before this tool call finished. Do NOT re-run this call on your own: tell the user what was interrupted and wait for their instruction.",
 +		notStarted: "The previous run was interrupted before this tool call started. Do NOT start it on your own: ask the user whether it is still needed."
+ 	},
+ 	forked: {
+ 		started: "The history inherited by this branch records this tool call starting but does not include its result. The parent session may have completed it after the fork point. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.",
+ 		notStarted: "The history inherited by this branch has no record of this tool call starting. The parent session may have executed it after the fork point. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly."
+ 	}
+ };
