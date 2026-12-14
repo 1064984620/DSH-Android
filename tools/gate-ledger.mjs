@@ -57,7 +57,11 @@ export function check(diffLines, card, batch) {
   for (const [id, paths] of hits) {
     const c = CLASSES.find(x => x.id === id)
     if (id === 'engine') {
-      for (const n of patchNumbers(paths)) if (!sec.includes(n)) errors.push(`补丁 ${n} 没在「${batch}」段登记`)
+      // 登记段必须以行首编号列出补丁（"28 user-stop..."），不能靠正文里顺带出现一个数字。
+      const listed = new Set([...sec.matchAll(/^\s*(\d{2})\s+\S/gm)].map(m => m[1]))
+      for (const n of patchNumbers(paths)) {
+        if (!listed.has(n)) errors.push(`补丁 ${n} 没在「${batch}」段以行首编号登记`)
+      }
     } else {
       const ok = c.words.some(w => secLower.includes(w.toLowerCase()))
       if (!ok) errors.push(`改动类 ${id} 没在「${batch}」段出现对应词（${c.words.join('/')}）`)
@@ -106,4 +110,4 @@ function main() {
   }
 }
 
-main()
+if ((process.argv[1] ?? '').endsWith('gate-ledger.mjs')) main()
