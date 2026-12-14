@@ -261,3 +261,11 @@ provider's item ids.
 Patches 01–13 adapt dsh to Android (bionic, `/system/bin/sh`, `link(2)`, sharp WASM, SDK extensions
 for the app). Some could be generalised (05's copy fallback, 10's SDK extension hook, 11's prompt
 time zone), but they are out of scope for this file.
+
+## DSH-Android batch (r45)
+
+| Patch | Package (pinned) | Upstream | Android-specific? | Upstreamable |
+|---|---|---|---|---|
+| 28 `user-stop-and-no-blind-retry` | `@deepseek-ai/dsh-agent-loop` (vendored) / `@deepseek-ai/dsh-session` | DeepSeek Harness (`@deepseek-ai/dsh-*`) | motivated by Android UX (immediate stop-word abort); behaviour is general | yes — split: stop-word immediate abort; interrupted-closer text forbids blind retry |
+
+最近复核：2026-12-14（凌越登；status: nothing submitted）
